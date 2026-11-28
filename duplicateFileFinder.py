@@ -1,9 +1,9 @@
-import os
 import hashlib
+import os
+import time
 
 root = input("Enter directory path: ")
 fileDict = {}
-
 
 def dfs(root):
    
@@ -20,32 +20,35 @@ def dfs(root):
 def dirScanner(path, files):
     dirObjects = os.scandir(path)
     for i in dirObjects:
-        size = os.path.getsize(i)
-        if size not in files:
-            files.update({size : [i.path] }) 
-        else:
-            files[size].append(i.path)
-
+        if i.is_dir() == False:
+            size = i.stat().st_size
+            if size not in files:
+                files.update({size : [i.path] }) 
+            else:
+                files[size].append(i.path)
     return files
 
 def condenser(files):
     print("Starting the Condensing phase!")
     dupesDict = {}    
-
+    start = time.perf_counter()
+    
     for key in files:
         if len(files[key]) > 1:
             dupesDict.update({key : files[key]})
         else:
             pass  
+    print(f"\nCondensing took {time.perf_counter() - start:.4f} seconds!")
 
     return dupesDict
 
 def hashFunction(dictWithDuplicates):
 
     print("Starting the Hashing phase!\nCurrently Hashing file:")
+    start = time.perf_counter()
 
     d = dictWithDuplicates
-    dh = dictWithHashes = {}
+    dh = {} # dictWithHashes
 
     for key in d:
 
@@ -55,7 +58,7 @@ def hashFunction(dictWithDuplicates):
                 with open(i, 'rb') as currentFile:
                     h = hashlib.blake2b(digest_size=24)
 
-                    print(f"\r\x1B[2K{i}", end="", flush=True)
+                    print(f"\r\x1B[2K{i[-60:]}", end="", flush=True)
                     
                     while chunk := currentFile.read(1024 * 1024):
                         h.update(chunk)
@@ -68,7 +71,7 @@ def hashFunction(dictWithDuplicates):
                         dh[blakegest].append(i)
             else:
                 pass
-
+    print(f"\nHashing took {time.perf_counter() - start:.4f} seconds!")
     return(dh)
 
 
@@ -84,13 +87,13 @@ def pretty(hashAndFilesDict):
 
 
 if os.path.isdir(root):
-
+    start = time.perf_counter()
     print("Scan has been started!")
     dfs(root)
+    print(f"\nScanning took {time.perf_counter() - start:.4f} seconds!")
+    pretty(hashFunction(condenser(fileDict)))
 else:
     print("Invalid directory")
 
-condenser(fileDict)
 
-pretty(hashFunction(condenser(fileDict)))
 
