@@ -42,7 +42,7 @@ def condenser(files):
 
 def hashFunction(dictWithDuplicates):
 
-    print("Starting the Hashing phase!")
+    print("Starting the Hashing phase!\nCurrently Hashing file:")
 
     d = dictWithDuplicates
     dh = dictWithHashes = {}
@@ -54,8 +54,11 @@ def hashFunction(dictWithDuplicates):
             if os.path.isfile(i):
                 with open(i, 'rb') as currentFile:
                     h = hashlib.blake2b(digest_size=24)
+
+                    print(f"\r\x1B[2K{i}", end="", flush=True)
                     
-                    h.update(currentFile.read())
+                    while chunk := currentFile.read(1024 * 1024):
+                        h.update(chunk)
 
                     blakegest = h.hexdigest()
 
