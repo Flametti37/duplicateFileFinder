@@ -3,6 +3,7 @@ import os
 import time
 
 root = input("Enter directory path: ")
+outputPath = input("Enter output file path: ")
 fileDict = {}
 
 def dfs(root):
@@ -75,15 +76,16 @@ def hashFunction(dictWithDuplicates):
     return(dh)
 
 
-def pretty(hashAndFilesDict):
+def pretty(outputPath, hashAndFilesDict):
 
     hfd = hashAndFilesDict
 
-    for key in hfd:     
-        if  len(hfd[key]) > 1:
-            print(f"{key}:")
-            for value in hfd[key]:
-                print(f"\t{value}")
+    with open(os.path.join(outputPath, "duplicates.txt"), "w", encoding="utf-8") as outFile:
+        for key in hfd:     
+            if  len(hfd[key]) > 1:
+                print(f"{key}:", file=outFile)
+                for value in hfd[key]:
+                    print(f"\t{value}", file=outFile)
 
 
 if os.path.isdir(root):
@@ -91,7 +93,9 @@ if os.path.isdir(root):
     print("Scan has been started!")
     dfs(root)
     print(f"\nScanning took {time.perf_counter() - start:.4f} seconds!")
-    pretty(hashFunction(condenser(fileDict)))
+    pretty(outputPath, hashFunction(condenser(fileDict)))
+    print(f"\nTotal time elapsed: {time.perf_counter() - start:.4f} seconds!")
+
 else:
     print("Invalid directory")
 
