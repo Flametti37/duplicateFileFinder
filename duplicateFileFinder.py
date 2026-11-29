@@ -9,20 +9,33 @@ fileDict = {}
 def dfs(root):
    
     dirs = []
-    scanned = os.scandir(root)
 
-    for i in scanned:
-        if i.is_dir() == True:
-            dirs.append(i.path)
-    for d in dirs:
-        dfs(d)
-    dirScanner(root, fileDict)
+    try:
+        scanned = os.scandir(root)
 
+        for i in scanned:
+            if i.is_dir(follow_symlinks=False) and i.name.lower() != "appdata":
+                dirs.append(i.path)
+
+        for d in dirs:
+            dfs(d)
+    except OSError:
+        return
+    try:
+        dirScanner(root, fileDict)
+    except OSError:
+        pass
 def dirScanner(path, files):
     dirObjects = os.scandir(path)
     for i in dirObjects:
-        if i.is_dir() == False:
-            size = i.stat().st_size
+        if i.is_file(follow_symlinks=False):
+            try:
+                size = i.stat().st_size
+
+                if size == 0:
+                    continue
+            except OSError:
+                continue
             if size not in files:
                 files.update({size : [i.path] }) 
             else:
@@ -56,20 +69,23 @@ def hashFunction(dictWithDuplicates):
         for i in d[key]:
 
             if os.path.isfile(i):
-                with open(i, 'rb') as currentFile:
-                    h = hashlib.blake2b(digest_size=24)
+                try:
+                    with open(i, 'rb') as currentFile:
+                        h = hashlib.blake2b(digest_size=24)
 
-                    print(f"\r\x1B[2K{i[-60:]}", end="", flush=True)
-                    
-                    while chunk := currentFile.read(1024 * 1024):
-                        h.update(chunk)
+                        print(f"\r\x1B[2K{i[-60:]:<60}", end="", flush=True)
+                        
+                        while chunk := currentFile.read(1024 * 1024):
+                            h.update(chunk)
 
-                    blakegest = h.hexdigest()
+                        blakegest = h.hexdigest()
 
-                    if blakegest not in dh:
-                        dh.update({blakegest : [i] }) 
-                    else:
-                        dh[blakegest].append(i)
+                        if blakegest not in dh:
+                            dh.update({blakegest : [i] }) 
+                        else:
+                            dh[blakegest].append(i)
+                except OSError:
+                    continue
             else:
                 pass
     print(f"\nHashing took {time.perf_counter() - start:.4f} seconds!")
