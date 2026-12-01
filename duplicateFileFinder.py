@@ -7,52 +7,41 @@ outputPath = input("Enter output file path: ")
 outputName = input("Enter output file name: ")
 fileDict = {}
 
-def dfs(root):
+def dfs(root, files):
    
     dirs = []
 
 # scans the dir
     try:
-        scanned = os.scandir(root)
+        with os.scandir(root) as scanned:
 
 # if dir and not appdata, add path to list
-        for i in scanned:
-            if i.is_dir(follow_symlinks=False) and i.name.lower() != "appdata":
-                dirs.append(i.path)
+            for i in scanned:
+                if i.is_dir(follow_symlinks=False) and i.name.lower() != "appdata":
+                    dirs.append(i.path)
+
+                elif i.is_file(follow_symlinks=False):
+                    try:
+                        size = i.stat().st_size
+
+                        if size == 0:
+                            continue
+                        elif size not in files:
+                            files.update({size : [i.path] }) 
+                        else:
+                            files[size].append(i.path)
+                    except OSError:
+                        continue
+
+# add filepaths to dict using size as key and path as value
+                
 
 # run the dfs on the list
         for d in dirs:
-            dfs(d)
+            dfs(d, files)
     except OSError:
         return
 
-# scan the files in the selected dir
-    try:
-        dirScanner(root, fileDict)
-    except OSError:
-        pass
-
-# scans for files in selected dir
-def dirScanner(path, files):
-    dirObjects = os.scandir(path)
-
-# if file that's not 0B, grab size    
-    for i in dirObjects:
-        if i.is_file(follow_symlinks=False):
-            try:
-                size = i.stat().st_size
-
-                if size == 0:
-                    continue
-            except OSError:
-                continue
-
-# add filepaths to dict using size as key and path as value
-            if size not in files:
-                files.update({size : [i.path] }) 
-            else:
-                files[size].append(i.path)
-    return files
 
 # condenses dict to only contain a size with >1 file
 def condenser(files):
@@ -126,7 +115,7 @@ def pretty(outputPath, outName, hashAndFilesDict):
 if os.path.isdir(root):
     start = time.perf_counter()
     print("Scan has been started!")
-    dfs(root)
+    dfs(root, fileDict)
     print(f"\nScanning took {time.perf_counter() - start:.4f} seconds!")
     pretty(outputPath, outputName, hashFunction(condenser(fileDict)))
     print(f"\nTotal time elapsed: {time.perf_counter() - start:.4f} seconds!")
